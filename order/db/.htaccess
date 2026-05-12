@@ -1,0 +1,2 @@
+# Halang akses terus ke folder db dari browser
+Deny from all

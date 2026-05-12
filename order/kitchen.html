@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dapur | Ruema Awan Nano Kitchen</title>
+<link rel="stylesheet" href="order.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+.kitchen-layout { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; padding: 1rem; }
+
+.order-card { background: var(--dark2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
+.order-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+.order-card.status-new     { border-left: 3px solid var(--blue); }
+.order-card.status-process { border-left: 3px solid var(--orange); }
+.order-card.status-ready   { border-left: 3px solid var(--green); }
+.order-card.status-done    { border-left: 3px solid var(--muted); opacity: 0.7; }
+
+.order-head { padding: 0.9rem 1rem; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+.order-head-left { display: flex; align-items: center; gap: 0.7rem; }
+.order-table { font-size: 1rem; font-weight: 700; }
+.order-id    { font-size: 0.7rem; color: var(--muted); }
+.order-time  { font-size: 0.72rem; color: var(--muted); }
+
+.order-items { padding: 0.8rem 1rem; }
+.order-item-row { display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.order-item-row:last-child { border-bottom: none; }
+.order-item-qty { color: var(--gold); font-weight: 700; }
+
+.order-note { margin: 0 1rem; padding: 0.5rem 0.8rem; background: rgba(243,156,18,0.08); border-left: 2px solid var(--orange); border-radius: 4px; font-size: 0.78rem; color: var(--orange); }
+
+.order-footer { padding: 0.8rem 1rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; border-top: 1px solid var(--border); }
+.order-total { font-weight: 700; color: var(--gold); }
+.order-actions { display: flex; gap: 0.5rem; }
+.action-btn { padding: 0.5rem 0.9rem; border-radius: 8px; font-size: 0.78rem; font-weight: 600; border: none; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 0.35rem; }
+.action-btn:hover { filter: brightness(1.1); }
+.btn-cook  { background: rgba(52,152,219,0.2);  color: var(--blue); }
+.btn-ready { background: rgba(243,156,18,0.2);  color: var(--orange); }
+.btn-done  { background: rgba(46,204,113,0.2);  color: var(--green); }
+.btn-del   { background: rgba(231,76,60,0.15);  color: var(--red); }
+
+.stats-bar { display: flex; gap: 1rem; padding: 1rem; overflow-x: auto; scrollbar-width: none; }
+.stat-pill { flex-shrink: 0; background: var(--dark2); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.7rem 1.2rem; text-align: center; min-width: 90px; }
+.stat-pill .num { font-size: 1.5rem; font-weight: 800; }
+.stat-pill .lbl { font-size: 0.7rem; color: var(--muted); margin-top: 0.1rem; }
+.stat-pill.blue .num   { color: var(--blue); }
+.stat-pill.orange .num { color: var(--orange); }
+.stat-pill.green .num  { color: var(--green); }
+.stat-pill.muted .num  { color: var(--muted); }
+
+.filter-bar { display: flex; gap: 0.5rem; padding: 0 1rem 0.5rem; flex-wrap: wrap; align-items: center; }
+.filter-btn { padding: 0.4rem 0.9rem; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 0.8rem; cursor: pointer; transition: all 0.15s; }
+.filter-btn.active { background: var(--gold); color: var(--dark); border-color: var(--gold); font-weight: 600; }
+
+.timer-badge { font-size: 0.7rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(231,76,60,0.15); color: var(--red); }
+.timer-badge.ok { background: rgba(46,204,113,0.1); color: var(--green); }
+
+.sound-btn { background: var(--dark3); border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 0.5rem 0.8rem; cursor: pointer; font-size: 0.8rem; display: flex; align-items: center; gap: 0.4rem; transition: all 0.2s; }
+.sound-btn:hover { border-color: var(--gold); color: var(--gold); }
+.sound-btn.on { color: var(--green); border-color: var(--green); }
+
+@keyframes newPulse { 0%,100%{box-shadow:0 0 0 0 rgba(52,152,219,0.4)} 50%{box-shadow:0 0 0 8px rgba(52,152,219,0)} }
+.order-card.status-new { animation: newPulse 2s ease infinite; }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <a href="../index.html" class="logo">
+    <i class="fa-solid fa-fire-flame-curved" style="color:var(--gold);"></i>
+    <span class="logo-text">Dapur | Awan Nano</span>
+  </a>
+  <div style="display:flex;gap:0.6rem;margin-left:auto;align-items:center;">
+    <button class="sound-btn on" id="soundToggle" onclick="toggleSound()">
+      <i class="fa-solid fa-bell" id="soundIcon"></i> <span id="soundLabel">On</span>
+    </button>
+    <a href="qr-generator.html" class="btn btn-outline" style="padding:0.5rem 0.8rem;font-size:0.8rem;">
+      <i class="fa-solid fa-qrcode"></i> QR Meja
+    </a>
+  </div>
+</header>
+
+<div class="stats-bar">
+  <div class="stat-pill blue">  <div class="num" id="st-new">0</div>     <div class="lbl">Baru</div></div>
+  <div class="stat-pill orange"><div class="num" id="st-process">0</div>  <div class="lbl">Dimasak</div></div>
+  <div class="stat-pill green"> <div class="num" id="st-ready">0</div>   <div class="lbl">Sedia Hantar</div></div>
+  <div class="stat-pill muted"> <div class="num" id="st-done">0</div>    <div class="lbl">Selesai</div></div>
+  <div class="stat-pill" style="border-color:rgba(201,168,76,0.3);">
+    <div class="num" style="color:var(--gold);" id="st-revenue">RM 0</div>
+    <div class="lbl">Hasil Hari Ini</div>
+  </div>
+</div>
+
+<div class="filter-bar">
+  <span style="font-size:0.8rem;color:var(--muted);">Tapis:</span>
+  <button class="filter-btn active" onclick="setFilter('active',this)">Aktif</button>
+  <button class="filter-btn" onclick="setFilter('new',this)">Baru</button>
+  <button class="filter-btn" onclick="setFilter('process',this)">Dimasak</button>
+  <button class="filter-btn" onclick="setFilter('ready',this)">Sedia Hantar</button>
+  <button class="filter-btn" onclick="setFilter('done',this)">Selesai</button>
+  <button class="filter-btn" onclick="setFilter('all',this)">Semua</button>
+  <button class="btn btn-outline" style="margin-left:auto;padding:0.4rem 0.8rem;font-size:0.78rem;" onclick="clearDone()">
+    <i class="fa-solid fa-broom"></i> Bersih Selesai
+  </button>
+</div>
+
+<div class="kitchen-layout" id="kitchenGrid"></div>
+<div class="empty-state" id="emptyState" style="display:none;">
+  <i class="fa-solid fa-bowl-food"></i><p>Tiada pesanan buat masa ini</p>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+const API = "api.php";
+let activeFilter = "active";
+let soundOn = true;
+let lastEventId = 0;
+let audioCtx = null;
+
+// ── API ──
+async function api(action, data) {
+  const url = `${API}?action=${action}`;
+  const opts = data
+    ? { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data) }
+    : { method:"GET" };
+  const r = await fetch(url, opts);
+  return r.json();
+}
+
+// ── BEEP ──
+function playBeep() {
+  if(!soundOn) return;
+  try {
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.frequency.value = 880; osc.type = "sine";
+    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+  } catch(e) {}
+}
+
+function toggleSound() {
+  soundOn = !soundOn;
+  document.getElementById("soundToggle").className = "sound-btn " + (soundOn ? "on" : "");
+  document.getElementById("soundLabel").textContent = soundOn ? "On" : "Off";
+  document.getElementById("soundIcon").className = soundOn ? "fa-solid fa-bell" : "fa-solid fa-bell-slash";
+}
+
+// ── POLL EVENTS ──
+async function pollEvents() {
+  try {
+    const res = await api("poll&since=" + lastEventId);
+    if(res.events && res.events.length) {
+      lastEventId = res.last_id;
+      const hasNew = res.events.some(e => e.type === "new_order");
+      if(hasNew) { playBeep(); showToast("🔔 Pesanan baru masuk!", "success"); }
+      render();
+    }
+  } catch(e) {}
+}
+
+// ── UPDATE STATUS ──
+async function updateStatus(id, status) {
+  const res = await api("update&id=" + encodeURIComponent(id), { status });
+  if(res.error) { showToast("Gagal kemaskini status","error"); return; }
+  showToast("Pesanan " + id + " → " + statusLabel(status), "success");
+  render();
+}
+
+async function deleteOrder(id) {
+  if(!confirm("Batalkan pesanan " + id + "?")) return;
+  await api("delete&id=" + encodeURIComponent(id));
+  render();
+}
+
+async function clearDone() {
+  await api("clear_done");
+  showToast("Pesanan selesai dibersihkan","success");
+  render();
+}
+
+function setFilter(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  render();
+}
+
+// ── RENDER ──
+async function render() {
+  try {
+    // Load orders
+    const statusParam = activeFilter === "active" ? "active_all" : activeFilter;
+    const res  = await api("list&status=" + encodeURIComponent(activeFilter));
+    const stat = await api("stats");
+
+    // Stats
+    document.getElementById("st-new").textContent     = stat.cnt_new     || 0;
+    document.getElementById("st-process").textContent = stat.cnt_process  || 0;
+    document.getElementById("st-ready").textContent   = stat.cnt_ready   || 0;
+    document.getElementById("st-done").textContent    = stat.cnt_done    || 0;
+    document.getElementById("st-revenue").textContent = "RM " + (parseFloat(stat.revenue)||0).toFixed(0);
+
+    let orders = res.orders || [];
+    // Client-side filter for "active"
+    if(activeFilter === "active") orders = orders.filter(o => ["new","process","ready"].includes(o.status));
+
+    // Sort
+    const priority = {new:0,process:1,ready:2,done:3};
+    orders.sort((a,b) => priority[a.status] - priority[b.status] || new Date(a.created_at) - new Date(b.created_at));
+
+    const grid  = document.getElementById("kitchenGrid");
+    const empty = document.getElementById("emptyState");
+
+    if(!orders.length) { grid.innerHTML = ""; empty.style.display = "block"; return; }
+    empty.style.display = "none";
+
+    grid.innerHTML = orders.map(o => {
+      const mins = Math.floor((Date.now() - new Date(o.created_at)) / 60000);
+      const timerCls = mins > 15 ? "timer-badge" : "timer-badge ok";
+      const timerTxt = mins > 15 ? `⚠ ${mins} min` : `${mins} min`;
+      const elapsed = mins < 1 ? "Baru sahaja" : mins < 60 ? mins+" min lalu" : Math.floor(mins/60)+"j "+mins%60+"m lalu";
+
+      let actions = "";
+      if(o.status === "new")
+        actions = `<button class="action-btn btn-cook" onclick="updateStatus('${o.id}','process')"><i class="fa-solid fa-fire-flame-curved"></i> Mula Masak</button>
+                   <button class="action-btn btn-del"  onclick="deleteOrder('${o.id}')"><i class="fa-solid fa-xmark"></i></button>`;
+      else if(o.status === "process")
+        actions = `<button class="action-btn btn-ready" onclick="updateStatus('${o.id}','ready')"><i class="fa-solid fa-bell-concierge"></i> Sedia Hantar</button>`;
+      else if(o.status === "ready")
+        actions = `<button class="action-btn btn-done" onclick="updateStatus('${o.id}','done')"><i class="fa-solid fa-check-double"></i> Selesai Dihidang</button>`;
+
+      const noteHtml = o.note ? `<div class="order-note"><i class="fa-solid fa-note-sticky" style="margin-right:.4rem;"></i>${o.note}</div>` : "";
+
+      const itemsHtml = (o.items || []).map(i =>
+        `<div class="order-item-row"><span>${i.name}</span><span class="order-item-qty">x${i.qty}</span></div>`
+      ).join("");
+
+      return `
+      <div class="order-card status-${o.status}">
+        <div class="order-head">
+          <div class="order-head-left">
+            <i class="fa-solid fa-table-cells-large" style="color:var(--gold);"></i>
+            <div>
+              <div class="order-table">Meja ${o.table_no}</div>
+              <div class="order-id">${o.id}</div>
+            </div>
+            <span class="status status-${o.status}">${statusLabel(o.status)}</span>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.3rem;">
+            <span class="${timerCls}">${timerTxt}</span>
+            <span class="order-time">${elapsed}</span>
+          </div>
+        </div>
+        <div class="order-items">${itemsHtml}</div>
+        ${noteHtml}
+        <div class="order-footer">
+          <span class="order-total">RM ${parseFloat(o.total).toFixed(2)}</span>
+          <div class="order-actions">${actions}</div>
+        </div>
+      </div>`;
+    }).join("");
+  } catch(e) {
+    showToast("Ralat sambungan ke server","error");
+  }
+}
+
+function statusLabel(s) {
+  return {new:"Baru",process:"Dimasak",ready:"Sedia Hantar",done:"Selesai"}[s] || s;
+}
+
+function showToast(msg, type="") {
+  const wrap = document.getElementById("toastWrap");
+  const t = document.createElement("div");
+  t.className = "toast " + type; t.textContent = msg;
+  wrap.appendChild(t); setTimeout(() => t.remove(), 3000);
+}
+
+// ── INIT ──
+render();
+setInterval(render, 5000);       // refresh paparan setiap 5s
+setInterval(pollEvents, 3000);   // check event baru setiap 3s
+</script>
+</body>
+</html>
